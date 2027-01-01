@@ -1,0 +1,43 @@
+# Fast single-node / CI Qwen4 Hybrid configuration (~19M parameters)
+model:
+  name: "qwen4-hybrid-19m-bench"
+  arch: "qwen4_hybrid"
+  vocab_size: 8192
+  dim: 384
+  n_layers: 8
+  n_heads: 6
+  n_kv_heads: 2
+  intermediate_size: 1024
+  hybrid_attn_interval: 4   # Layers 0,1,2 & 4,5,6 = Gated DeltaNet; Layers 3 & 7 = Gated QK-Norm GQA
+  conv_kernel_size: 4
+  use_qk_norm: true
+  zero_centered_norm: true
+  max_seq_len: 512
+  rms_norm_eps: 1.0e-6
+  rope_theta: 1000000.0
+  dropout: 0.0
+  tie_word_embeddings: true
+
+train:
+  micro_batch_size: 8
+  grad_accum_steps: 2
+  seq_len: 128
+  max_steps: 40
+  learning_rate: 8.0e-4
+  min_lr: 8.0e-5
+  warmup_steps: 6
+  weight_decay: 0.1
+  grad_clip: 1.0
+  precision: "bf16"
+  activation_checkpointing: false
+  fsdp_sharding_strategy: "FULL_SHARD"
+  backward_prefetch: "BACKWARD_PRE"
+  forward_prefetch: true
+  limit_all_gathers: true
+  hardware_peak_tflops: 119.5
+
+quant:
+  bits: 4
+  group_size: 64
+  awq_alpha: 0.5
+  calib_samples: 24

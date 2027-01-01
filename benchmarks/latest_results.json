@@ -1,0 +1,46 @@
+{
+  "environment": {
+    "python": "3.11.9",
+    "pytorch": "2.6.0+cpu",
+    "device": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+    "cuda_available": false
+  },
+  "flagship_qwen4_200m_profile": {
+    "name": "qwen4-hybrid-200m",
+    "parameters": 206272464,
+    "parameters_millions": 206.27,
+    "layers": {
+      "gated_deltanet_layers": 12,
+      "gated_gqa_layers": 4
+    },
+    "seq_len": 2048,
+    "flops_per_token_gflops": 1.3417,
+    "fp16_model_mb": 393.43,
+    "int4_awq_projected_mb": 144.67
+  },
+  "live_training_convergence": {
+    "model_name": "qwen4-hybrid-19m-bench",
+    "parameters": 18163528,
+    "steps": 20,
+    "initial_loss": 9.0791,
+    "final_loss": 3.5306,
+    "loss_reduction_pct": 61.11,
+    "steady_tokens_per_sec": 432.44,
+    "steady_achieved_tflops": 0.0491
+  },
+  "live_awq_int4_and_lora_benchmark": {
+    "parameters": 18163528,
+    "lora_rank": 16,
+    "lora_adapted_linear_layers": 64,
+    "lora_trainable_params": 1015808,
+    "lora_trainable_pct": 5.59,
+    "quantize_wall_time_sec": 2.672,
+    "fp16_footprint_mb": 34.71,
+    "int4_awq_footprint_mb": 14.28,
+    "total_vram_reduction_pct": 58.86,
+    "linear_weight_reduction_pct": 71.73,
+    "logit_cosine_similarity": 0.99391,
+    "top1_token_agreement_pct": 90.33,
+    "fp16_accuracy_retention_pct": 99.39
+  }
+}

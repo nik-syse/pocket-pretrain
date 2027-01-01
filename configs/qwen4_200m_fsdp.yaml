@@ -1,0 +1,43 @@
+# Qwen4-style ~203M parameter 3:1 Hybrid (Gated DeltaNet + QK-Norm Gated GQA) FSDP config
+model:
+  name: "qwen4-hybrid-200m"
+  arch: "qwen4_hybrid"
+  vocab_size: 32000
+  dim: 896
+  n_layers: 16
+  n_heads: 14
+  n_kv_heads: 2
+  intermediate_size: 2752
+  hybrid_attn_interval: 4   # 3:1 Gated DeltaNet : Gated QK-Norm GQA
+  conv_kernel_size: 4
+  use_qk_norm: true
+  zero_centered_norm: true
+  max_seq_len: 4096
+  rms_norm_eps: 1.0e-6
+  rope_theta: 1000000.0
+  dropout: 0.0
+  tie_word_embeddings: true
+
+train:
+  micro_batch_size: 8
+  grad_accum_steps: 8
+  seq_len: 2048
+  max_steps: 25000
+  learning_rate: 3.0e-4
+  min_lr: 3.0e-5
+  warmup_steps: 1000
+  weight_decay: 0.1
+  grad_clip: 1.0
+  precision: "bf16"
+  activation_checkpointing: true
+  fsdp_sharding_strategy: "FULL_SHARD"
+  backward_prefetch: "BACKWARD_PRE"
+  forward_prefetch: true
+  limit_all_gathers: true
+  hardware_peak_tflops: 312.0  # NVIDIA A100-80GB SXM BF16 Tensor Core peak
+
+quant:
+  bits: 4
+  group_size: 128
+  awq_alpha: 0.5
+  calib_samples: 64

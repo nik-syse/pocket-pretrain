@@ -1,0 +1,99 @@
+apiVersion: ray.io/v1
+kind: RayJob
+metadata:
+  name: qwen4-hybrid-200m-fsdp-pretrain
+  namespace: ml-training
+  labels:
+    app.kubernetes.io/name: pocket-pretrain
+    workload.tier: distributed-pretraining
+spec:
+  entrypoint: >-
+    torchrun --nnodes=2 --nproc_per_node=8 --rdzv_backend=c10d
+    --rdzv_endpoint=$RAY_HEAD_IP:29500
+    -m pocket_pretrain.cli train
+    --config configs/qwen4_200m_fsdp.yaml
+    --telemetry /mnt/checkpoints/qwen4_200m_metrics.jsonl
+  shutdownAfterJobFinishes: true
+  ttlSecondsAfterFinished: 600
+  runtimeEnvYAML: |
+    env_vars:
+      TORCH_NCCL_ASYNC_ERROR_HANDLING: "1"
+      NCCL_ALGO: "Ring,Tree"
+      NCCL_PROTO: "Simple"
+      NCCL_MIN_NCHANNELS: "8"
+      NCCL_BUFFSIZE: "8388608"
+      NCCL_IB_DISABLE: "0"
+      NCCL_IB_GID_INDEX: "3"
+      NCCL_NET_GDR_LEVEL: "5"
+      CUDA_DEVICE_MAX_CONNECTIONS: "1"
+      OMP_NUM_THREADS: "8"
+  rayClusterSpec:
+    rayVersion: "2.38.0"
+    headGroupSpec:
+      rayStartParams:
+        dashboard-host: "0.0.0.0"
+        num-gpus: "8"
+      template:
+        spec:
+          containers:
+            - name: ray-head
+              image: ghcr.io/nik-syse/pocket-pretrain:0.3.1-cu124
+              resources:
+                limits:
+                  cpu: "64"
+                  memory: "512Gi"
+                  nvidia.com/gpu: "8"
+                requests:
+                  cpu: "48"
+                  memory: "384Gi"
+                  nvidia.com/gpu: "8"
+              volumeMounts:
+                - mountPath: /dev/shm
+                  name: dshm
+                - mountPath: /mnt/checkpoints
+                  name: nvme-checkpoints
+          volumes:
+            - name: dshm
+              emptyDir:
+                medium: Memory
+                sizeLimit: 64Gi
+            - name: nvme-checkpoints
+              persistentVolumeClaim:
+                claimName: fsx-lustre-pretrain-pvc
+    workerGroupSpecs:
+      - replicas: 1
+        minReplicas: 1
+        maxReplicas: 4
+        groupName: a100-80gb-sxm-nodes
+        rayStartParams:
+          num-gpus: "8"
+        template:
+          spec:
+            containers:
+              - name: ray-worker
+                image: ghcr.io/nik-syse/pocket-pretrain:0.3.1-cu124
+                securityContext:
+                  capabilities:
+                    add: ["IPC_LOCK"]
+                resources:
+                  limits:
+                    cpu: "64"
+                    memory: "512Gi"
+                    nvidia.com/gpu: "8"
+                  requests:
+                    cpu: "48"
+                    memory: "384Gi"
+                    nvidia.com/gpu: "8"
+                volumeMounts:
+                  - mountPath: /dev/shm
+                    name: dshm
+                  - mountPath: /mnt/checkpoints
+                    name: nvme-checkpoints
+            volumes:
+              - name: dshm
+                emptyDir:
+                  medium: Memory
+                  sizeLimit: 64Gi
+              - name: nvme-checkpoints
+                persistentVolumeClaim:
+                  claimName: fsx-lustre-pretrain-pvc

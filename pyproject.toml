@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pocket-pretrain"
+version = "0.3.1"
+description = "Distributed LLM pre-training (PyTorch FSDP / DeepSpeed ZeRO-3 / Ray), MFU profiling, PEFT/LoRA, and bit-packed 4-bit AWQ quantization."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [
+    { name = "Anik Barai", email = "369091205+nik-syse@users.noreply.github.com" }
+]
+keywords = ["llm", "fsdp", "pretraining", "quantization", "awq", "lora", "mfu", "pytorch", "distributed"]
+dependencies = [
+    "torch>=2.1.0",
+    "pyyaml>=6.0",
+    "numpy>=1.24.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+    "ruff>=0.4.0",
+]
+distributed = [
+    "ray[train]>=2.9.0",
+    "deepspeed>=0.14.0",
+]
+
+[project.scripts]
+pocket-pretrain = "pocket_pretrain.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
