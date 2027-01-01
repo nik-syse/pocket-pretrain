@@ -58,6 +58,7 @@ Reproducible via `python scripts/run_benchmarks.py` (raw output committed in [`b
 | **Training FLOPs / Token** | **1.3417 GFLOPs/tok** | Exact analytical fwd+bwd accounting at `seq_len = 2048` |
 | **FP16 Model Footprint** | **393.43 MB** | `2.0 bytes/param` baseline |
 | **4-Bit AWQ Footprint** | **144.67 MB** | **63.23% total VRAM reduction** (**73.44% linear weight reduction**) |
+| **Hybrid Inference Cache (`seq_len = 4096`)** | **`>85%` saved vs. MHA** | 12× O(1) Gated DeltaNet states + 4× `14:2` GQA KV layers (`HybridInferenceCache`) |
 
 ### 2. Post-Training 4-Bit AWQ & PEFT/LoRA Fidelity (`qwen4-hybrid-19m-bench`, Converged Checkpoint)
 
@@ -125,6 +126,8 @@ pocket-pretrain/
 │   ├── model.py                      # Qwen4 Hybrid: Gated DeltaNet + QK-Norm Gated GQA + SwiGLU
 │   ├── distributed.py                # PyTorch FSDP auto-wrap, BF16/FP16 mixed precision, NCCL env
 │   ├── profiler.py                   # Hybrid analytical FLOPs accounting & live MFU profiler
+│   ├── cache.py                      # HybridInferenceCache (O(1) DeltaNet state + sparse GQA KV)
+│   ├── export.py                     # Packed 4-bit checkpoint & layer bit-budget manifest export
 │   ├── lora.py                       # PEFT/LoRA adapter injection & zero-overhead weight merging
 │   ├── quantize.py                   # 2xINT4 uint8 bit-packing & AWQ salient-channel grid search
 │   ├── data.py                       # Zero-copy uint16 memmap dataset & structured Markov stream
