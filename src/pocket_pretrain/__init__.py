@@ -1,6 +1,7 @@
 """pocket-pretrain: Distributed FSDP pre-training, MFU profiling, LoRA, and 4-bit AWQ quantization."""
 
 from pocket_pretrain.config import ExperimentConfig, ModelConfig, QuantConfig, TrainConfig
+from pocket_pretrain.generate import generate_tokens
 from pocket_pretrain.lora import LinearWithLoRA, apply_lora, merge_lora
 from pocket_pretrain.model import PocketForCausalLM
 from pocket_pretrain.profiler import MFUProfiler, compute_flops_per_token
@@ -24,6 +25,7 @@ __all__ = [
     "apply_lora",
     "compute_flops_per_token",
     "evaluate_quantization_fidelity",
+    "generate_tokens",
     "merge_lora",
     "quantize_model_awq",
 ]
