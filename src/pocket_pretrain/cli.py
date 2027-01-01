@@ -10,6 +10,7 @@ import torch
 from pocket_pretrain.config import ExperimentConfig
 from pocket_pretrain.data import StructuredMarkovTokenDataset
 from pocket_pretrain.distributed import cleanup_distributed, init_distributed, recommended_nccl_env
+from pocket_pretrain.generate import generate_tokens
 from pocket_pretrain.model import PocketForCausalLM
 from pocket_pretrain.profiler import compute_flops_per_token
 from pocket_pretrain.quantize import evaluate_quantization_fidelity, quantize_model_awq
@@ -87,6 +88,33 @@ def cmd_quantize(args: argparse.Namespace) -> None:
     print(json.dumps(report.__dict__, indent=2))
 
 
+def cmd_generate(args: argparse.Namespace) -> None:
+    cfg = ExperimentConfig.from_yaml(args.config)
+    torch.manual_seed(cfg.train.seed)
+    model = PocketForCausalLM(cfg.model).eval()
+    prompt_ids = torch.randint(0, cfg.model.vocab_size, (1, args.prompt_len))
+    output_ids = generate_tokens(
+        model=model,
+        prompt_ids=prompt_ids,
+        max_new_tokens=args.max_new_tokens,
+        temperature=args.temperature,
+        top_p=args.top_p,
+    )
+    print(
+        json.dumps(
+            {
+                "model_name": cfg.model.name,
+                "prompt_len": args.prompt_len,
+                "max_new_tokens": args.max_new_tokens,
+                "temperature": args.temperature,
+                "top_p": args.top_p,
+                "generated_ids": output_ids[0].tolist(),
+            },
+            indent=2,
+        )
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="pocket-pretrain")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -104,6 +132,16 @@ def main() -> None:
     p_quant = sub.add_parser("quantize", help="Quantize model with 4-bit AWQ and evaluate fidelity")
     p_quant.add_argument("--config", required=True)
     p_quant.set_defaults(func=cmd_quantize)
+
+    p_gen = sub.add_parser(
+        "generate", help="Run autoregressive greedy or top-p nucleus token generation"
+    )
+    p_gen.add_argument("--config", required=True)
+    p_gen.add_argument("--prompt-len", type=int, default=8)
+    p_gen.add_argument("--max-new-tokens", type=int, default=16)
+    p_gen.add_argument("--temperature", type=float, default=0.8)
+    p_gen.add_argument("--top-p", type=float, default=0.9)
+    p_gen.set_defaults(func=cmd_generate)
 
     args = parser.parse_args()
     args.func(args)

@@ -100,7 +100,10 @@ torchrun --standalone --nproc_per_node=8 -m pocket_pretrain.cli train \
 # 5. Quantize model to bit-packed 4-bit AWQ and evaluate logit/perplexity fidelity
 pocket-pretrain quantize --config configs/tiny_smoke.yaml
 
-# 6. Run full test suite & reproduce benchmark report
+# 6. Run autoregressive greedy or top-p nucleus token generation
+pocket-pretrain generate --config configs/tiny_smoke.yaml --prompt-len 8 --max-new-tokens 16 --temperature 0.0 --top-p 1.0
+
+# 7. Run full test suite & reproduce benchmark report
 pytest -v
 python scripts/run_benchmarks.py
 ```
@@ -125,8 +128,9 @@ pocket-pretrain/
 │   ├── lora.py                       # PEFT/LoRA adapter injection & zero-overhead weight merging
 │   ├── quantize.py                   # 2xINT4 uint8 bit-packing & AWQ salient-channel grid search
 │   ├── data.py                       # Zero-copy uint16 memmap dataset & structured Markov stream
+│   ├── generate.py                   # Autoregressive greedy & top-p nucleus token sampler
 │   ├── trainer.py                    # Cosine warmup LR, AMP GradScaler, grad accum & checkpointing
-│   └── cli.py                        # `pocket-pretrain inspect | train | quantize` CLI
+│   └── cli.py                        # `pocket-pretrain inspect | train | quantize | generate` CLI
 ├── scripts/run_benchmarks.py         # End-to-end convergence + 4-bit AWQ benchmark suite
 ├── benchmarks/latest_results.json    # Verified empirical metrics
 └── tests/                            # Pytest suite (causality, FLOPs, LoRA, AWQ vs RTN, trainer)
